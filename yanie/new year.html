@@ -1,0 +1,135 @@
+<title>For my friend</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d6244a;--ink:#4a2b33;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(circle at 80% 10%,#ffc9da,transparent 45%),linear-gradient(#fff5f6,#fbdcd2);font:500 16px/1.7 Quicksand,sans-serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{font:700 15px Quicksand,sans-serif;border:0;cursor:pointer;color:#fff;background:var(--red)}
+.heart{position:fixed;width:74px;height:74px;background:none;padding:0}
+.heart svg{width:100%;height:100%;fill:var(--red);animation:beat 1.1s infinite}
+.heart span{position:absolute;inset:0 0 8px;display:grid;place-items:center}
+@keyframes beat{15%{transform:scale(1.12)}}
+#start{left:calc(50% - 37px);top:calc(50% - 37px)}
+#hint{position:fixed;top:calc(50% + 44px);width:100%;text-align:center;margin:0}
+#side{position:fixed;left:6%;top:42%;text-align:center}
+#side .heart{position:relative}
+#pop{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;animation:out .6s 3.4s forwards}
+#year{display:flex;justify-content:center;font:700 clamp(84px,24vw,200px)/1 Quicksand,sans-serif;color:var(--red);text-shadow:0 6px 24px #d6244a44;animation:popin .7s cubic-bezier(.2,1.6,.4,1) both}
+#roll{height:1em;overflow:hidden}
+#roll b{display:block;height:1em;animation:roll .9s 1.3s cubic-bezier(.6,-.3,.3,1.3) forwards}
+#pop p{margin:0;font:700 clamp(32px,8vw,60px)/1.4 'Dancing Script',cursive;color:var(--red);animation:popin .7s 2.1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes popin{from{opacity:0;transform:scale(.3)}}
+@keyframes roll{to{transform:translateY(-1em)}}
+@keyframes out{to{opacity:0;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){#year,#pop p{animation:none}#roll b{animation-duration:.01s}}
+#modal{position:fixed;inset:0;background:#4a2b3388;display:grid;place-items:center;padding:16px;z-index:2}
+#box{position:relative;width:min(900px,100%);max-height:100%;overflow:auto;background:linear-gradient(#fff3f2,#fcd0c6);border-radius:16px;padding:48px 24px 24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+#close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%}
+#text{flex:1 1 300px;white-space:pre-wrap;min-height:19em;margin:0;align-self:flex-start}
+#stage{flex:1 1 260px;height:200px;perspective:800px;display:grid;place-items:center;overflow:hidden}
+#ring{position:relative;width:90px;height:125px;transform-style:preserve-3d;animation:spin 16s linear infinite}
+#ring div{position:absolute;inset:0;backface-visibility:hidden;background:#fff;border-radius:10px;box-shadow:0 4px 12px #0002;display:grid;place-items:center;overflow:hidden;font:700 19px/1.3 'Dancing Script',cursive;color:var(--red);text-align:center}
+#ring img{width:100%;height:100%;object-fit:cover}
+@keyframes spin{from{transform:translateZ(-130px) rotateY(0)}to{transform:translateZ(-130px) rotateY(360deg)}}
+@media(max-width:700px){#side{left:0;width:100%;top:auto;bottom:10%}}
+h1{position:fixed;top:2%;width:100%;margin:0;padding:0 56px;text-align:center;font:700 clamp(28px,6vmin,52px)/1.2 'Dancing Script',cursive;color:var(--red);pointer-events:none}
+[hidden]{display:none!important}
+</style>
+
+<canvas id="c"></canvas>
+<h1 id="title" hidden>Happy New Year 2027</h1>
+<div id="pop" hidden><div id="year">202<span id="roll"><b>6</b><b>7</b></span></div><p>Happy New Year!</p></div>
+<button class="heart" id="start" aria-label="Open"></button>
+<p id="hint">Click me</p>
+<div id="side" hidden>
+  <button class="heart" id="open"><span>Letter</span></button>
+</div>
+<div id="modal" hidden><div id="box">
+  <button id="close" aria-label="Close">x</button>
+  <p id="text"></p>
+  <div id="stage"><div id="ring"></div></div>
+</div></div>
+
+<script>
+/* ===== EDIT THESE ===== */
+const LETTER = `Hi Nenia, Happy New Year!
+
+Pila raman ta ka adlaw nag kaila uy HAHAHA, pero ing ani nalang ko mo greet saimo ug Happy New Year. Buhatan jud taka ug System Basta Special sakoa HAHAHAHA EME
+
+Ulaw sha Gamay HAHAHA, Sorry tuod atong nag babye kas akoa wala kaayo ko naka tingog HAHAHA na hiya ako e HAHAHA, but I'm glad I got to know you, even just a little. 
+
+I hope 2027 brings you good health, good luck, and many reasons to smile. And tana eh seen nako nimo HAHAHAHA, Bitaw enjoy ra saimo life ingat always jud life is not easy biya.
+
+I know Favorite color nimo pink maong kani akoa gi pili HAHAHAHA.
+
+From IT nga gwapo HAHAHA`;
+const PHOTOS = [];            // e.g. ["pic1.jpg","pic2.jpg"] (same folder as this file)
+const CARDS = ["good health","good luck","more laughs","big dreams","happy days","stay awesome"];
+/* ====================== */
+
+const $=id=>document.getElementById(id);
+const HEART='<svg viewBox="0 0 32 29"><path d="M16 29C6 21 0 15 0 8.500C0 4 3.500 0 8.500 0C12 0 14.500 2 16 5C17.500 2 20 0 23.500 0C28.500 0 32 4 32 8.500C32 15 26 21 16 29Z"/></svg>';
+$("start").innerHTML=HEART;$("open").insertAdjacentHTML("afterbegin",HEART);$("open").querySelector("span").style.color="#fff";
+
+const c=$("c"),x=c.getContext("2d"),COL=["#e8234f","#ff5c8a","#ff8fab","#ff7a3d","#ffc53d","#d6249f"];
+const path=new Path2D("M0 6C-12-2-6-11 0-5C6-11 12-2 0 6Z");
+let W,H,t0=null,shift=0;
+const rnd=()=>Math.random();
+// random points inside a heart shape
+const leaves=[];
+while(leaves.length<750){const a=rnd()*2.600-1.300,b=rnd()*2.400-1.100;
+  if((a*a+b*b-1)**3-a*a*b*b*b<=0)leaves.push({a,b,s:.6+rnd()*.8,r:rnd()-.5,k:COL[rnd()*6|0]})}
+const fall=Array.from({length:22},()=>({x:rnd(),y:rnd(),v:.03+rnd()*.05,s:.6+rnd()*.6,k:COL[rnd()*3|0]}));
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",size);size();
+function heart(px,py,s,r,k){x.save();x.translate(px,py);x.rotate(r);x.scale(s,s);x.fillStyle=k;x.fill(path);x.restore()}
+const clamp=v=>Math.max(0,Math.min(1,v));
+let sparks=[],next=0,last=0;
+function fireworks(ms){
+  const dt=Math.min(.05,(ms-last)/1000);last=ms;
+  if(ms>next){next=ms+(!$("pop").hidden?250:t0===null?1400:700);
+    const px=W*(.1+rnd()*.8),py=H*(.12+rnd()*.35),k=COL[rnd()*6|0];
+    for(let i=0;i<40;i++){const a=i/40*6.283,v=60+rnd()*80;sparks.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,k})}}
+  sparks=sparks.filter(p=>(p.life-=dt*.7)>0);
+  for(const p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;x.globalAlpha=p.life;x.fillStyle=p.k;x.beginPath();x.arc(p.x,p.y,2.5,0,7);x.fill()}
+  x.globalAlpha=1;
+}
+function draw(ms){
+  x.clearRect(0,0,W,H);
+  fireworks(ms);
+  for(const f of fall){const y=((f.y+ms/1000*f.v)%1)*H;heart(f.x*W+Math.sin(ms/900+f.y*9)*20,y,f.s,Math.sin(ms/700+f.x*9)*.5,f.k+"88")}
+  if(t0!==null){
+    const t=(ms-t0)/1000,wide=W>700;
+    shift+=((t>7&&wide?W*.18:0)-shift)*.05;
+    const cx=W/2+shift,base=H*(wide?.9:.66),R=Math.min(W*(wide?.22:.38),H*(wide?.24:.17)),cy=base-R*1.750;
+    x.strokeStyle="#6b3a22";x.lineCap="round";x.lineWidth=3;
+    const g=clamp(t/1)*Math.min(W*.44,420);x.beginPath();x.moveTo(W/2-g,base);x.lineTo(W/2+g,base);x.stroke();
+    const p=clamp((t-.8)/2),top=base-(base-cy)*p;
+    x.fillStyle="#7a3f1d";x.beginPath();x.moveTo(cx-R*.11,base);x.quadraticCurveTo(cx-R*.02,base-R*.6,cx-R*.02,top);x.lineTo(cx+R*.02,top);x.quadraticCurveTo(cx+R*.04,base-R*.6,cx+R*.11,base);x.fill();
+    x.strokeStyle="#7a3f1d";
+    const q=clamp((t-2)/1.500);
+    if(q)for(const [dx,dy,h] of [[-.7,-.2,.7],[.7,-.1,.8],[-.5,-.6,1.100],[.55,-.55,1.150],[-.8,.25,.5]]){
+      const sy=base-R*h;x.lineWidth=R*.035;x.beginPath();x.moveTo(cx,sy);x.quadraticCurveTo(cx+dx*R*.3*q,sy-R*.25*q,cx+dx*R*q,sy+(cy+dy*R-sy)*q);x.stroke()}
+    leaves.forEach((l,i)=>{const s=clamp((t-3-i/750*3.500)*2);if(s)heart(cx+l.a*R,cy-l.b*R,l.s*s*R/130,l.r,l.k)});
+    if(t>7)$("side").hidden=false;
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+$("start").onclick=()=>{$("start").hidden=$("hint").hidden=true;$("pop").hidden=false;
+  setTimeout(()=>{$("pop").hidden=true;$("title").hidden=false;t0=performance.now()},4000)};
+
+const items=PHOTOS.length?PHOTOS:CARDS;
+items.forEach((v,i)=>{const d=document.createElement("div");
+  if(PHOTOS.length){const m=new Image();m.src=v;m.alt="";d.append(m)}else d.textContent=v;
+  d.style.transform=`rotateY(${i*360/items.length}deg) translateZ(${Math.max(100,items.length*17)}px)`;$("ring").append(d)});
+
+let typer;
+$("open").onclick=()=>{$("modal").hidden=false;let n=0;clearInterval(typer);
+  typer=setInterval(()=>{$("text").textContent=LETTER.slice(0,++n);if(n>=LETTER.length)clearInterval(typer)},45)};
+$("close").onclick=()=>{$("modal").hidden=true;clearInterval(typer)};
+</script>
